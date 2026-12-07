@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Gösterge Paneli — SÂFÎ{% endblock %}
+{% block content %}
+<section class="hero">
+    <h1>Hava Kalitesi Gösterge Paneli</h1>
+    <p>Herhangi bir ağ isteği yapılmadan açılabilen başlangıç ekranı.</p>
+</section>
+<section class="cards">
+    <article><h2>İstasyonlar</h2><strong>0</strong><p>Veritabanı bağlantısı bekleniyor</p></article>
+    <article><h2>Son Ölçümler</h2><strong>0</strong><p>Henüz veri aktarılmadı</p></article>
+    <article><h2>Aktif Alarmlar</h2><strong>0</strong><p>Alarm motoru henüz uygulanmadı</p></article>
+</section>
+<aside class="notice">
+    <strong>Durum:</strong> {{ db_status.message }}<br>
+    <strong>Veri kaynağı:</strong> {{ data_source }}
+</aside>
+{% endblock %}

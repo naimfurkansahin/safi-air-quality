@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}SÂFÎ{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="{{ url_for('dashboard.dashboard') }}">SÂFÎ</a>
+        <nav>
+            <a href="{{ url_for('dashboard.dashboard') }}">Gösterge Paneli</a>
+            <a href="{{ url_for('stations.stations') }}">İstasyonlar</a>
+            <a href="{{ url_for('measurements.measurements') }}">Ölçümler</a>
+            <a href="{{ url_for('alarms.alarms') }}">Alarmlar</a>
+        </nav>
+    </header>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

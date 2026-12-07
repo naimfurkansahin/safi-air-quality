@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}İstasyonlar — SÂFÎ{% endblock %}
+{% block content %}
+<h1>İzleme İstasyonları</h1>
+<p class="notice">{{ message }}</p>
+{% if stations %}<ul>{% for station in stations %}<li>{{ station }}</li>{% endfor %}</ul>{% else %}<p>Gösterilecek istasyon bulunamadı.</p>{% endif %}
+{% endblock %}
