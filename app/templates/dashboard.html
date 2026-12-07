@@ -1,17 +1,225 @@
+
 {% extends "base.html" %}
+
 {% block title %}Gösterge Paneli — SÂFÎ{% endblock %}
+
 {% block content %}
-<section class="hero">
-    <h1>Hava Kalitesi Gösterge Paneli</h1>
-    <p>Herhangi bir ağ isteği yapılmadan açılabilen başlangıç ekranı.</p>
+
+<section class="dashboard">
+
+    <!-- ÜST KARŞILAMA ALANI -->
+    <section class="hero">
+        <div class="hero-content">
+            <span class="eyebrow">SÂFÎ · AKILLI HAVA KALİTESİ SİSTEMİ</span>
+            <h1>Hava Kalitesi Gösterge Paneli</h1>
+            <p>
+                Hava kalitesi ölçümlerini takip edin, istasyonları inceleyin
+                ve çevresel değişimleri zaman içerisinde analiz edin.
+            </p>
+        </div>
+
+        <div class="hero-status">
+            <span class="status-indicator"></span>
+            <span>Geliştirme aşamasında</span>
+        </div>
+    </section>
+
+    <!-- İSTATİSTİK KARTLARI -->
+    <section class="cards">
+
+        <article class="stat-card">
+            <div class="stat-card-top">
+                <span class="stat-icon">📍</span>
+                <span class="stat-label">İZLEME</span>
+            </div>
+            <h2>İstasyonlar</h2>
+            <strong>—</strong>
+            <p>Henüz istasyon verisi yüklenmedi</p>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-card-top">
+                <span class="stat-icon">📊</span>
+                <span class="stat-label">ÖLÇÜMLER</span>
+            </div>
+            <h2>Toplam Ölçüm</h2>
+            <strong>—</strong>
+            <p>Veri aktarımı bekleniyor</p>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-card-top">
+                <span class="stat-icon">⚠️</span>
+                <span class="stat-label">UYARILAR</span>
+            </div>
+            <h2>Aktif Alarmlar</h2>
+            <strong>—</strong>
+            <p>Alarm verisi henüz mevcut değil</p>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-card-top">
+                <span class="stat-icon">🌍</span>
+                <span class="stat-label">VERİ KAYNAĞI</span>
+            </div>
+            <h2>OpenAQ</h2>
+            <strong class="source-value">API</strong>
+            <p>Entegrasyon aşamasında</p>
+        </article>
+
+    </section>
+
+    <!-- GRAFİK ALANI -->
+    <section class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">VERİ ANALİZİ</span>
+                <h2>Hava Kalitesi Ölçüm Grafiği</h2>
+                <p>Zamana bağlı ölçüm verilerinin görselleştirilmesi</p>
+            </div>
+            <span class="demo-label">Örnek grafik</span>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="airQualityChart"></canvas>
+        </div>
+
+        <p class="chart-note">
+            Grafik, arayüzün örnek görünümünü göstermek için temsili veriler
+            kullanır. Gerçek ölçüm verileri API ve veritabanı bağlantısı
+            tamamlandığında gösterilecektir.
+        </p>
+    </section>
+
+    <!-- ALT BİLGİ ALANLARI -->
+    <section class="dashboard-bottom">
+
+        <article class="dashboard-panel info-panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">SİSTEM BİLGİSİ</span>
+                    <h2>Bağlantı Durumu</h2>
+                </div>
+                <span class="status-badge">Bilgi</span>
+            </div>
+
+            <div class="info-row">
+                <span>Veritabanı</span>
+                <strong>{{ db_status.message }}</strong>
+            </div>
+
+            <div class="info-row">
+                <span>Veri kaynağı</span>
+                <strong>{{ data_source }}</strong>
+            </div>
+
+            <div class="info-row">
+                <span>Uygulama</span>
+                <strong>SÂFÎ</strong>
+            </div>
+        </article>
+
+        <article class="dashboard-panel info-panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">PROJE MODÜLLERİ</span>
+                    <h2>Hızlı Erişim</h2>
+                </div>
+            </div>
+
+            <a class="quick-link" href="{{ url_for('stations.index') }}">
+                <span>📍 İstasyonları Görüntüle</span>
+                <span>→</span>
+            </a>
+
+            <a class="quick-link" href="{{ url_for('measurements.index') }}">
+                <span>📈 Ölçümleri İncele</span>
+                <span>→</span>
+            </a>
+
+            <a class="quick-link" href="{{ url_for('alarms.index') }}">
+                <span>🔔 Alarm Yönetimi</span>
+                <span>→</span>
+            </a>
+        </article>
+
+    </section>
+
 </section>
-<section class="cards">
-    <article><h2>İstasyonlar</h2><strong>0</strong><p>Veritabanı bağlantısı bekleniyor</p></article>
-    <article><h2>Son Ölçümler</h2><strong>0</strong><p>Henüz veri aktarılmadı</p></article>
-    <article><h2>Aktif Alarmlar</h2><strong>0</strong><p>Alarm motoru henüz uygulanmadı</p></article>
-</section>
-<aside class="notice">
-    <strong>Durum:</strong> {{ db_status.message }}<br>
-    <strong>Veri kaynağı:</strong> {{ data_source }}
-</aside>
+
+<!-- CHART.JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const canvas = document.getElementById("airQualityChart");
+
+    if (!canvas || typeof Chart === "undefined") {
+        return;
+    }
+
+    new Chart(canvas, {
+        type: "line",
+
+        data: {
+            labels: [
+                "00:00",
+                "04:00",
+                "08:00",
+                "12:00",
+                "16:00",
+                "20:00"
+            ],
+
+            datasets: [
+                {
+                    label: "PM2.5 (temsili)",
+                    data: [12, 18, 15, 27, 21, 16],
+                    borderColor: "#3182ce",
+                    backgroundColor: "rgba(49, 130, 206, 0.12)",
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    display: true,
+                    position: "top"
+                },
+
+                tooltip: {
+                    enabled: true
+                }
+            },
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: "PM2.5 (µg/m³)"
+                    }
+                },
+
+                x: {
+                    title: {
+                        display: true,
+                        text: "Saat"
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+
 {% endblock %}
