@@ -2,12 +2,21 @@
 __pycache__/
 *.py[cod]
 *$py.class
+*.pyo
+*.pyd
+.Python
+.pytest_cache/
+.pytype/
+.mypy_cache/
+.ruff_cache/
 .venv/
 venv/
+
+# Environment
 .env
+!.env.example
 
 # Test and coverage
-.pytest_cache/
 .coverage
 htmlcov/
 
