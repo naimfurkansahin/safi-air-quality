@@ -1,10 +1,8 @@
-
 {% extends "base.html" %}
 
 {% block title %}Gösterge Paneli — SÂFÎ{% endblock %}
 
 {% block content %}
-
 <section class="dashboard">
 
     <!-- ÜST KARŞILAMA ALANI -->
@@ -18,55 +16,73 @@
             </p>
         </div>
 
-        <div class="hero-status">
-            <span class="status-indicator"></span>
-            <span>Geliştirme aşamasında</span>
+        <div class="hero-controls">
+            <div class="filter-group">
+                <label for="dash-city-select">Şehir</label>
+                <select id="dash-city-select" class="form-control">
+                    <option value="">Tüm Şehirler</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="dash-station-select">İstasyon</label>
+                <select id="dash-station-select" class="form-control">
+                    <option value="">Yükleniyor...</option>
+                </select>
+            </div>
         </div>
     </section>
 
+    <div id="dash-state-box" class="state-box hidden"></div>
+
     <!-- İSTATİSTİK KARTLARI -->
     <section class="cards">
-
         <article class="stat-card">
             <div class="stat-card-top">
-                <span class="stat-icon">📍</span>
-                <span class="stat-label">İZLEME</span>
+                <span class="stat-label">HAVA KALİTESİ ÖZETİ</span>
             </div>
-            <h2>İstasyonlar</h2>
-            <strong>—</strong>
-            <p>Henüz istasyon verisi yüklenmedi</p>
+            <h2>Güncel Durum</h2>
+            <strong id="dash-air-summary">—</strong>
+            <p id="dash-air-summary-detail">Seçili istasyon ölçümlerine göre hesaplanır</p>
         </article>
 
         <article class="stat-card">
             <div class="stat-card-top">
-                <span class="stat-icon">📊</span>
-                <span class="stat-label">ÖLÇÜMLER</span>
-            </div>
-            <h2>Toplam Ölçüm</h2>
-            <strong>—</strong>
-            <p>Veri aktarımı bekleniyor</p>
-        </article>
-
-        <article class="stat-card">
-            <div class="stat-card-top">
-                <span class="stat-icon">⚠️</span>
                 <span class="stat-label">UYARILAR</span>
             </div>
             <h2>Aktif Alarmlar</h2>
-            <strong>—</strong>
-            <p>Alarm verisi henüz mevcut değil</p>
+            <strong id="dash-active-alarms-count" class="text-danger">0</strong>
+            <p><a class="inline-link" href="{{ url_for('alarms.index') }}">Alarm kayıtlarını görüntüle →</a></p>
         </article>
 
         <article class="stat-card">
             <div class="stat-card-top">
-                <span class="stat-icon">🌍</span>
-                <span class="stat-label">VERİ KAYNAĞI</span>
+                <span class="stat-label">SON ÖLÇÜM</span>
             </div>
-            <h2>OpenAQ</h2>
-            <strong class="source-value">API</strong>
-            <p>Entegrasyon aşamasında</p>
+            <h2>Güncelleme Zamanı</h2>
+            <strong id="dash-last-update" class="value-sm">—</strong>
+            <p id="dash-station-location">İstasyon konumu bekleniyor</p>
         </article>
 
+        <article class="stat-card">
+            <div class="stat-card-top">
+                <span class="stat-label">VERİ KAYNAĞI</span>
+            </div>
+            <h2>Aktarım Durumu</h2>
+            <strong id="dash-data-source-text" class="value-sm">{{ data_source }}</strong>
+            <p id="dash-last-import">Son aktarım kontrol ediliyor...</p>
+        </article>
+    </section>
+
+    <!-- KİRLETİCİ ÖLÇÜM KARTLARI -->
+    <section class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">ANLIK ÖLÇÜMLER</span>
+                <h2>Kirletici Kartları (PM2.5, PM10, NO₂, O₃)</h2>
+                <p>Seçilen istasyondaki sensörlerin en son kaydedilen ölçüm değerleri</p>
+            </div>
+        </div>
+        <div id="dash-pollutant-cards" class="pollutant-grid"></div>
     </section>
 
     <!-- GRAFİK ALANI -->
@@ -75,42 +91,38 @@
             <div>
                 <span class="eyebrow">VERİ ANALİZİ</span>
                 <h2>Hava Kalitesi Ölçüm Grafiği</h2>
-                <p>Zamana bağlı ölçüm verilerinin görselleştirilmesi</p>
+                <p id="dash-chart-subtitle">Zamana bağlı ölçüm verilerinin görselleştirilmesi</p>
             </div>
-            <span class="demo-label">Örnek grafik</span>
+            <div class="chart-controls">
+                <label for="dash-trend-pollutant-select" class="sr-only">Kirletici</label>
+                <select id="dash-trend-pollutant-select" class="form-control"></select>
+            </div>
         </div>
 
         <div class="chart-container">
             <canvas id="airQualityChart"></canvas>
         </div>
-
-        <p class="chart-note">
-            Grafik, arayüzün örnek görünümünü göstermek için temsili veriler
-            kullanır. Gerçek ölçüm verileri API ve veritabanı bağlantısı
-            tamamlandığında gösterilecektir.
-        </p>
     </section>
 
     <!-- ALT BİLGİ ALANLARI -->
     <section class="dashboard-bottom">
-
         <article class="dashboard-panel info-panel">
             <div class="panel-heading">
                 <div>
                     <span class="eyebrow">SİSTEM BİLGİSİ</span>
                     <h2>Bağlantı Durumu</h2>
                 </div>
-                <span class="status-badge">Bilgi</span>
+                <span class="badge badge-info">Bilgi</span>
             </div>
 
             <div class="info-row">
                 <span>Veritabanı</span>
-                <strong>{{ db_status.message }}</strong>
+                <strong>{{ db_status.message if db_status and db_status.message is defined else db_status }}</strong>
             </div>
 
             <div class="info-row">
                 <span>Veri kaynağı</span>
-                <strong>{{ data_source }}</strong>
+                <strong id="dash-info-source">{{ data_source }}</strong>
             </div>
 
             <div class="info-row">
@@ -128,98 +140,26 @@
             </div>
 
             <a class="quick-link" href="{{ url_for('stations.index') }}">
-                <span>📍 İstasyonları Görüntüle</span>
+                <span>İstasyonları Görüntüle</span>
                 <span>→</span>
             </a>
 
             <a class="quick-link" href="{{ url_for('measurements.index') }}">
-                <span>📈 Ölçümleri İncele</span>
+                <span>Ölçümleri ve Grafikleri İncele</span>
                 <span>→</span>
             </a>
 
             <a class="quick-link" href="{{ url_for('alarms.index') }}">
-                <span>🔔 Alarm Yönetimi</span>
+                <span>Alarm Yönetimi</span>
                 <span>→</span>
             </a>
         </article>
-
     </section>
 
 </section>
+{% endblock %}
 
-<!-- CHART.JS -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const canvas = document.getElementById("airQualityChart");
-
-    if (!canvas || typeof Chart === "undefined") {
-        return;
-    }
-
-    new Chart(canvas, {
-        type: "line",
-
-        data: {
-            labels: [
-                "00:00",
-                "04:00",
-                "08:00",
-                "12:00",
-                "16:00",
-                "20:00"
-            ],
-
-            datasets: [
-                {
-                    label: "PM2.5 (temsili)",
-                    data: [12, 18, 15, 27, 21, 16],
-                    borderColor: "#3182ce",
-                    backgroundColor: "rgba(49, 130, 206, 0.12)",
-                    borderWidth: 3,
-                    fill: true,
-                    tension: 0.4,
-                    pointRadius: 4,
-                    pointHoverRadius: 6
-                }
-            ]
-        },
-
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-
-            plugins: {
-                legend: {
-                    display: true,
-                    position: "top"
-                },
-
-                tooltip: {
-                    enabled: true
-                }
-            },
-
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    title: {
-                        display: true,
-                        text: "PM2.5 (µg/m³)"
-                    }
-                },
-
-                x: {
-                    title: {
-                        display: true,
-                        text: "Saat"
-                    }
-                }
-            }
-        }
-    });
-});
-</script>
-
+{% block scripts %}
+<!-- CHART.JS VE DASHBOARD SCRIPTI -->
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}

@@ -1,7 +1,70 @@
 {% extends "base.html" %}
 {% block title %}İstasyonlar — SÂFÎ{% endblock %}
+
 {% block content %}
-<h1>İzleme İstasyonları</h1>
-<p class="notice">{{ message }}</p>
-{% if stations %}<ul>{% for station in stations %}<li>{{ station }}</li>{% endfor %}</ul>{% else %}<p>Gösterilecek istasyon bulunamadı.</p>{% endif %}
+<section class="page-header">
+    <span class="eyebrow">İZLEME AĞI</span>
+    <h1>İzleme İstasyonları</h1>
+    <p>Kayıtlı istasyonları, bağlı kirletici sensörlerini ve son ölçüm zamanlarını inceleyin.</p>
+</section>
+
+<section class="dashboard-panel filter-bar">
+    <div class="filter-group">
+        <label for="stations-search">İstasyon Ara</label>
+        <input type="text" id="stations-search" class="form-control" placeholder="İstasyon adı, şehir veya kod...">
+    </div>
+
+    <div class="filter-group">
+        <label for="stations-city-filter">Şehir Filtresi</label>
+        <select id="stations-city-filter" class="form-control">
+            <option value="">Tüm Şehirler</option>
+        </select>
+    </div>
+
+    <div class="filter-meta">
+        <span>Toplam İstasyon:</span>
+        <strong id="stations-total-count">0</strong>
+    </div>
+</section>
+
+<div id="stations-state-box" class="state-box hidden"></div>
+
+<section id="station-detail-panel" class="dashboard-panel detail-panel hidden" aria-live="polite">
+    <div class="panel-heading">
+        <div>
+            <span id="detail-station-ext-id" class="badge badge-info">ID</span>
+            <h2 id="detail-station-name" style="margin-top:0.35rem;">İstasyon Adı</h2>
+            <p id="detail-station-location">Konum</p>
+        </div>
+        <div class="action-group">
+            <a id="detail-measurements-link" href="#" class="btn btn-primary btn-sm">Ölçümlerine Git</a>
+            <button type="button" id="detail-close-btn" class="btn btn-outline btn-sm">Kapat</button>
+        </div>
+    </div>
+
+    <p id="detail-station-coords" class="detail-coords"></p>
+
+    <h3 class="sub-heading">İstasyona Bağlı Sensörler</h3>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Sensör ID</th>
+                    <th>Dış Sensör Kimliği</th>
+                    <th>Kirletici</th>
+                    <th>Varsayılan Birim</th>
+                    <th>Son Ölçüm</th>
+                    <th>Son Ölçüm Zamanı</th>
+                </tr>
+            </thead>
+            <tbody id="detail-sensors-tbody"></tbody>
+        </table>
+    </div>
+</section>
+
+<section id="stations-grid" class="stations-grid"></section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/stations.js') }}"></script>
 {% endblock %}

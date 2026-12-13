@@ -1,7 +1,51 @@
 {% extends "base.html" %}
 {% block title %}Alarmlar — SÂFÎ{% endblock %}
+
 {% block content %}
-<h1>Hava Kalitesi Alarmları</h1>
-<p class="notice">{{ message }}</p>
-<p>Aktif ve geçmiş alarm kayıtları daha sonra burada listelenecektir.</p>
+<section class="page-header">
+    <span class="eyebrow">EŞİK İHLALLERİ</span>
+    <h1>Hava Kalitesi Alarmları</h1>
+    <p>Aktif, onaylanmış ve çözülmüş eşik ihlallerini takip edin ve yönetin.</p>
+</section>
+
+<section class="dashboard-panel filter-bar">
+    <div class="action-group" role="tablist" aria-label="Alarm Durumu Filtresi">
+        <button type="button" class="tab-btn active" data-status="">Tümü (<span id="count-all">0</span>)</button>
+        <button type="button" class="tab-btn" data-status="active">Aktif (<span id="count-active">0</span>)</button>
+        <button type="button" class="tab-btn" data-status="acknowledged">Onaylanmış (<span id="count-acknowledged">0</span>)</button>
+        <button type="button" class="tab-btn" data-status="resolved">Çözülmüş (<span id="count-resolved">0</span>)</button>
+    </div>
+
+    <div class="filter-meta" id="alarms-backend-note">
+        Durum değişiklikleri veritabanı denetim günlüğüne kaydedilir.
+    </div>
+</section>
+
+<div id="alarms-state-box" class="state-box hidden"></div>
+
+<section class="dashboard-panel">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Durum</th>
+                    <th>İstasyon</th>
+                    <th>Kirletici</th>
+                    <th>Kural / Eşik Değeri</th>
+                    <th>Ölçülen Değer</th>
+                    <th>Ölçüm Zamanı</th>
+                    <th>Alarm Zamanı</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody id="alarms-table-body">
+                <tr><td colspan="8" class="table-empty">Alarmlar yükleniyor...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/alarms.js') }}"></script>
 {% endblock %}

@@ -1,7 +1,114 @@
 {% extends "base.html" %}
 {% block title %}Ölçümler — SÂFÎ{% endblock %}
+
 {% block content %}
-<h1>Zaman Serisi Ölçümleri</h1>
-<p class="notice">{{ message }}</p>
-<p>Bu sayfada filtreler ve Chart.js grafiği sonraki aşamada uygulanacaktır.</p>
+<section class="page-header">
+    <span class="eyebrow">ZAMAN SERİSİ VERİLERİ</span>
+    <h1>Ölçümler ve Grafikler</h1>
+    <p>Şehir, istasyon, kirletici, veri kaynağı ve tarih aralığına göre ölçümleri filtreleyin.</p>
+</section>
+
+<section class="dashboard-panel">
+    <div class="filter-grid">
+        <div class="filter-group">
+            <label for="filter-city">Şehir</label>
+            <select id="filter-city" class="form-control">
+                <option value="">Tüm Şehirler</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="filter-station">İstasyon</label>
+            <select id="filter-station" class="form-control">
+                <option value="">Tüm İstasyonlar</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="filter-pollutant">Kirletici</label>
+            <select id="filter-pollutant" class="form-control">
+                <option value="">Tüm Kirleticiler</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="filter-source">Veri Kaynağı</label>
+            <select id="filter-source" class="form-control">
+                <option value="">Tümü (OpenAQ + Sentetik)</option>
+                <option value="openaq">Gerçek Ölçüm (OpenAQ)</option>
+                <option value="synthetic">Sentetik Veri</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="filter-start">Başlangıç Tarihi</label>
+            <input type="datetime-local" id="filter-start" class="form-control">
+        </div>
+
+        <div class="filter-group">
+            <label for="filter-end">Bitiş Tarihi</label>
+            <input type="datetime-local" id="filter-end" class="form-control">
+        </div>
+    </div>
+
+    <div class="filter-actions">
+        <div class="action-group">
+            <button type="button" class="btn btn-outline btn-sm range-preset" data-hours="24">Son 24 Saat</button>
+            <button type="button" class="btn btn-outline btn-sm range-preset" data-hours="168">Son 7 Gün</button>
+            <button type="button" class="btn btn-outline btn-sm range-preset" data-hours="all">Tüm Zamanlar</button>
+        </div>
+        <div class="action-group">
+            <button type="button" id="filter-reset-btn" class="btn btn-outline">Temizle</button>
+            <button type="button" id="filter-apply-btn" class="btn btn-primary">Filtrele</button>
+        </div>
+    </div>
+</section>
+
+<div id="meas-state-box" class="state-box hidden"></div>
+
+<section class="dashboard-panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">GRAFİK GÖRÜNÜMÜ</span>
+            <h2>Zaman Serisi Grafiği</h2>
+            <p id="meas-chart-caption">Tarih, saat ve ölçüm birimine göre zaman serisi</p>
+        </div>
+    </div>
+    <div class="chart-container">
+        <canvas id="meas-timeseries-chart"></canvas>
+    </div>
+</section>
+
+<section class="dashboard-panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">TABLO GÖRÜNÜMÜ</span>
+            <h2>Ölçüm Kayıtları</h2>
+        </div>
+        <span id="meas-record-count" class="badge badge-neutral">0 kayıt</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Zaman Damgası</th>
+                    <th>İstasyon</th>
+                    <th>Kirletici</th>
+                    <th>Değer</th>
+                    <th>Birim</th>
+                    <th>Veri Türü</th>
+                    <th>Kaynak Kimliği</th>
+                </tr>
+            </thead>
+            <tbody id="meas-table-body">
+                <tr><td colspan="7" class="table-empty">Veriler yükleniyor...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/measurements.js') }}"></script>
 {% endblock %}

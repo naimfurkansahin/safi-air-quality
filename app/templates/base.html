@@ -5,20 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}SÂFÎ{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
     <header class="topbar">
-        <a class="brand" href="{{ url_for('dashboard.dashboard') }}">SÂFÎ</a>
-        <nav>
-            <a href="{{ url_for('dashboard.dashboard') }}">Gösterge Paneli</a>
-            <a href="{{ url_for('stations.stations') }}">İstasyonlar</a>
-            <a href="{{ url_for('measurements.measurements') }}">Ölçümler</a>
-            <a href="{{ url_for('alarms.alarms') }}">Alarmlar</a>
-        </nav>
+        <div class="topbar-left">
+            <a class="brand" href="{{ url_for('dashboard.dashboard') }}">SÂFÎ</a>
+            <nav aria-label="Ana Menü">
+                <a href="{{ url_for('dashboard.dashboard') }}" class="{% if request.endpoint == 'dashboard.dashboard' %}active{% endif %}">Gösterge Paneli</a>
+                <a href="{{ url_for('measurements.measurements') }}" class="{% if request.endpoint and request.endpoint.startswith('measurements.') %}active{% endif %}">Ölçümler</a>
+                <a href="{{ url_for('stations.stations') }}" class="{% if request.endpoint and request.endpoint.startswith('stations.') %}active{% endif %}">İstasyonlar</a>
+                <a href="{{ url_for('alarms.alarms') }}" class="{% if request.endpoint and request.endpoint.startswith('alarms.') %}active{% endif %}">Alarmlar</a>
+            </nav>
+        </div>
+
+        <div class="topbar-right">
+            <span id="global-mode-badge" class="badge badge-neutral">Kontrol ediliyor...</span>
+            <button type="button" id="toggle-demo-btn" class="btn btn-outline btn-sm">Demo Moduna Geç</button>
+        </div>
     </header>
-    <main>
+
+    <div id="demo-warning-banner" class="demo-banner hidden" role="status">
+        <strong>DEMO VERİ MODU AKTİF:</strong> Ekrandaki veriler arayüz testi için kullanılan örnek verilerdir; gerçek OpenAQ API veya MySQL veritabanı kayıtlarını temsil etmez.
+    </div>
+
+    <main class="container">
         {% block content %}{% endblock %}
     </main>
-    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>
