@@ -20,4 +20,7 @@ def create_app(config=None):
     app.register_blueprint(measurements_bp)
     app.register_blueprint(alarms_bp)
 
+    from .routes.api import api_bp
+    app.register_blueprint(api_bp)
+
     return app
