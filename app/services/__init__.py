@@ -1,1 +1,1 @@
-"""Harici API, veri aktarımı ve analiz servisleri."""
+"""Harici API, veri aktarımı, analiz ve CRUD servisleri."""
