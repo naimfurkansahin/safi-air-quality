@@ -128,7 +128,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }).join("");
     }
 
-    function renderTrendChart(sensor) {
+    function renderTrendChart(selectedSensor = null) {
         const canvas = document.getElementById("airQualityChart");
         const subtitle = document.getElementById("dash-chart-subtitle");
 
@@ -137,35 +137,56 @@ document.addEventListener("DOMContentLoaded", async () => {
             trendChart = null;
         }
 
-        if (!sensor || !canvas || typeof Chart === "undefined") {
-            subtitle.textContent = "Grafik çizmek için istasyonda tanımlı sensör bulunamadı.";
+        if (!canvas || typeof Chart === "undefined") {
+            subtitle.textContent = "Grafik çizilemedi.";
             return;
         }
 
         const series = stationMeasurements
-            .filter((m) => Number(m.sensor_id) === Number(sensor.sensor_id))
-            .sort((a, b) => SafiApi.toTimestamp(a.measured_at) - SafiApi.toTimestamp(b.measured_at))
-            .slice(-30);
+            .filter((measurement) => !selectedSensor || Number(measurement.sensor_id) === Number(selectedSensor.sensor_id))
+            .sort((a, b) => SafiApi.toTimestamp(a.measured_at) - SafiApi.toTimestamp(b.measured_at));
 
-        const unit = series[0]?.unit || sensor.default_unit || "";
-        subtitle.textContent = `${sensor.station_name} — ${sensor.pollutant_code} (${unit}) | ${series.length} kayıt`;
+        if (!series.length) {
+            subtitle.textContent = `${selectedSensor ? `${selectedSensor.pollutant_code} — ` : ""}Ölçüm kaydı bulunmuyor.`;
+            return;
+        }
+
+        const sensorById = new Map(allSensors.map((item) => [Number(item.sensor_id), item]));
+        const labels = series.map((measurement) => SafiApi.formatDateTime(measurement.measured_at));
+        const groupedSeries = new Map();
+
+        series.forEach((measurement, index) => {
+            const sensor = sensorById.get(Number(measurement.sensor_id));
+            const pollutant = sensor?.pollutant_code || `Sensör #${measurement.sensor_id}`;
+            const unit = measurement.unit || sensor?.default_unit || "";
+            const source = measurement.source_type || "unknown";
+            const key = `${measurement.sensor_id}|${source}|${unit}`;
+            if (!groupedSeries.has(key)) {
+                groupedSeries.set(key, {
+                    label: `${pollutant} — ${SafiApi.formatSourceType(source).label}${unit ? ` (${unit})` : ""}`,
+                    data: Array(labels.length).fill(null),
+                });
+            }
+            groupedSeries.get(key).data[index] = Number(measurement.measurement_value);
+        });
+
+        const units = [...new Set(series.map((measurement) => measurement.unit).filter(Boolean))];
+        subtitle.textContent = `${selectedSensor ? `${selectedSensor.station_name} — ${selectedSensor.pollutant_code}` : "Tüm kirleticiler"} | ${series.length} kayıt`;
 
         trendChart = new Chart(canvas, {
             type: "line",
             data: {
-                labels: series.map((m) => SafiApi.formatDateTime(m.measured_at)),
-                datasets: [
-                    {
-                        label: `${sensor.pollutant_code} (${unit})`,
-                        data: series.map((m) => Number(m.measurement_value)),
-                        borderColor: "#0284c7",
-                        backgroundColor: "rgba(2, 132, 199, 0.12)",
-                        borderWidth: 2,
-                        tension: 0.25,
-                        fill: true,
-                        pointRadius: 3.5,
-                    },
-                ],
+                labels,
+                datasets: [...groupedSeries.values()].map((dataset, index) => ({
+                    ...dataset,
+                    borderColor: `hsl(${(index * 67 + 198) % 360} 78% 42%)`,
+                    backgroundColor: `hsla(${(index * 67 + 198) % 360} 78% 42% / 0.12)`,
+                    borderWidth: 2,
+                    tension: 0.25,
+                    fill: false,
+                    pointRadius: 3.5,
+                    spanGaps: false,
+                })),
             },
             options: {
                 responsive: true,
@@ -176,7 +197,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         ticks: { maxRotation: 30, autoSkip: true, maxTicksLimit: 8 },
                     },
                     y: {
-                        title: { display: true, text: `Değer (${unit})` },
+                        title: { display: true, text: `Değer${units.length === 1 ? ` (${units[0]})` : ""}` },
                         beginAtZero: false,
                     },
                 },
@@ -241,11 +262,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         renderPollutantCards(stationSensors, latestBySensor);
 
-        trendSelect.innerHTML = stationSensors
+        trendSelect.innerHTML = `<option value="">Tüm kirleticiler</option>` + stationSensors
             .map((s) => `<option value="${s.sensor_id}">${s.pollutant_code} — ${s.pollutant_name}</option>`)
             .join("");
 
-        renderTrendChart(stationSensors[0] || null);
+        renderTrendChart();
     }
 
     try {
