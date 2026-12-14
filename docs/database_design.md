@@ -21,5 +21,7 @@ Her tablo birincil anahtara sahiptir. Tekrarlayan şehir ve ülke bilgileri loca
 - `source_type` yalnızca `openaq` veya `synthetic` olabilir.
 - Alarm durumları ve aktarım durumları CHECK kısıtlarıyla sınırlanmıştır.
 
-## Planlanan nesneler
-Görünümler: `vw_latest_measurements`, `vw_active_alarms`, `vw_daily_pollution_summary`. Fonksiyonlar: `fn_hourly_average`, `fn_daily_average`. Prosedürler: `sp_get_measurement_history`, `sp_get_active_alarms`, `sp_get_station_summary`. Tetikleyiciler ölçüm ekleme ve alarm durum değişimi için tasarlanacaktır.
+## SQL nesneleri ve doğrulama durumu
+SQL tanımları dört görünüm (`vw_station_measurement_summary`, `vw_latest_measurements`, `vw_active_alarms`, `vw_daily_pollution_summary`), iki fonksiyon (`fn_hourly_average`, `fn_daily_average`), üç prosedür (`sp_get_measurement_history`, `sp_get_active_alarms`, `sp_get_station_summary`) ve iki tetikleyici (`trg_measurement_create_alarms`, `trg_alarm_status_audit`) içerir. Salt okunur `information_schema` kontrolünde bu kurulumda dört görünüm mevcut, fakat beş routine ve iki trigger mevcut değildir. Bunları kurmak için `database/05_functions.sql`–`07_triggers.sql` çalıştırılmalı; dosyalardaki `DROP` ifadeleri nedeniyle bunu yalnızca uygun veritabanı izinleriyle planlı kurulum/değişiklik penceresinde yapın.
+
+Bu denetimde MySQL 8.0.46'da dokuz tablo, dokuz yabancı anahtar, 44 indeks ve temel sentetik kayıtlar görüldü. Var olan tablo veya veri silinmedi.

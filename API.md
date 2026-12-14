@@ -18,44 +18,24 @@ Hata yanıtları:
 
 `GET /api/stations`
 
-Sorgu gövdesi yoktur.
-
-```json
-{"success": true, "data": [{"station_id": 1, "external_station_id": "S1", "station_name": "İstasyon", "location_id": 1}]}
-```
+Yanıt, istasyon ve bağlı konum bilgilerini içerir (`station_id`, `external_station_id`, `station_name`, `location_id`, `city`, `country`, `latitude`, `longitude`).
 
 ### İstasyon oluştur
 
 `POST /api/stations`
 
 ```json
-{
-  "external_station_id": "S1",
-  "station_name": "İstasyon",
-  "location_id": 1
-}
+{"external_station_id": "S1", "station_name": "İstasyon", "location_id": 1}
 ```
 
-Başarılı yanıt: `201`
+Başarılı yanıt `201` döner.
 
-```json
-{"success": true, "data": {"station_id": 1}}
-```
+### İstasyon detayı/güncelleme
 
-### İstasyon detayı
+- `GET /api/stations/{station_id}`
+- `PATCH /api/stations/{station_id}`
 
-`GET /api/stations/{station_id}`
-
-### İstasyon güncelle
-
-`PATCH /api/stations/{station_id}`
-
-```json
-{
-  "station_name": "Yeni istasyon adı",
-  "location_id": 1
-}
-```
+Güncelleme gövdesinde `station_name` ve/veya `location_id` kullanılabilir.
 
 ## Sensörler
 
@@ -63,42 +43,13 @@ Başarılı yanıt: `201`
 
 `GET /api/sensors`
 
-İsteğe bağlı filtreler:
+İsteğe bağlı filtreler: `station_id`, `pollutant_id`. Yanıt sensör, istasyon ve kirletici alanlarını içerir.
 
-- `station_id`
-- `pollutant_id`
+### Sensör oluştur/detay/güncelle
 
-Örnek: `GET /api/sensors?station_id=1&pollutant_id=2`
-
-### Sensör oluştur
-
-`POST /api/sensors`
-
-```json
-{
-  "station_id": 1,
-  "pollutant_id": 2,
-  "external_sensor_id": "OPENAQ-SENSOR-1"
-}
-```
-
-Başarılı yanıt: `201`
-
-```json
-{"success": true, "data": {"sensor_id": 1}}
-```
-
-### Sensör detayı
-
-`GET /api/sensors/{sensor_id}`
-
-### Sensör güncelle
-
-`PATCH /api/sensors/{sensor_id}`
-
-```json
-{"external_sensor_id": "YENI-SENSOR-KIMLIK"}
-```
+- `POST /api/sensors` — `station_id`, `pollutant_id`, isteğe bağlı `external_sensor_id`; başarı `201`.
+- `GET /api/sensors/{sensor_id}`
+- `PATCH /api/sensors/{sensor_id}` — `external_sensor_id`.
 
 ## Ölçümler
 
@@ -106,122 +57,48 @@ Başarılı yanıt: `201`
 
 `GET /api/measurements`
 
-İsteğe bağlı filtreler:
+İsteğe bağlı filtreler: `sensor_id`, `source_type` (`openaq` veya `synthetic`), `start_at`, `end_at` (tarih/saat).
 
-- `sensor_id`
-- `source_type`: `openaq` veya `synthetic`
-- `start_at`: `YYYY-MM-DD HH:MM:SS`
-- `end_at`: `YYYY-MM-DD HH:MM:SS`
+### Ölçüm oluştur/detay/güncelle
 
-Örnek: `GET /api/measurements?sensor_id=1&source_type=openaq`
+- `POST /api/measurements` — `sensor_id`, `measured_at`, `measurement_value`, `unit`, `source_identifier`, isteğe bağlı `source_type`; başarı `201`.
+- `GET /api/measurements/{measurement_id}`
+- `PATCH /api/measurements/{measurement_id}` — `measurement_value`, `unit` ve/veya `measured_at`.
 
-### Ölçüm oluştur
-
-`POST /api/measurements`
-
-```json
-{
-  "sensor_id": 1,
-  "measured_at": "2026-12-13 10:00:00",
-  "measurement_value": 42.5,
-  "unit": "ug/m3",
-  "source_identifier": "OPENAQ://SENSOR/1/TIME/2026-12-13T10:00:00Z",
-  "source_type": "openaq"
-}
-```
-
-Başarılı yanıt: `201`
-
-```json
-{"success": true, "data": {"measurement_id": 1}}
-```
-
-### Ölçüm detayı
-
-`GET /api/measurements/{measurement_id}`
-
-### Ölçüm güncelle
-
-`PATCH /api/measurements/{measurement_id}`
-
-```json
-{
-  "measurement_value": 40.25,
-  "unit": "ug/m3",
-  "measured_at": "2026-12-13 10:30:00"
-}
-```
+Negatif, NaN veya sonsuz ölçüm değeri kabul edilmez. Ölçüm kayıtlarının tekrarını şemadaki benzersiz kısıtlar önler.
 
 ## Alarmlar
 
-### Alarmları listele
+- `GET /api/alarms` — isteğe bağlı `status` filtresi: `active`, `acknowledged`, `resolved`.
+- `GET /api/alarms/{alarm_id}`
+- `PATCH /api/alarms/{alarm_id}/status` — JSON gövdesi `{"status":"acknowledged"}`.
 
-`GET /api/alarms`
-
-İsteğe bağlı filtre:
-
-- `status`: `active`, `acknowledged`, `resolved`
-
-Örnek: `GET /api/alarms?status=active`
-
-### Alarm detayı
-
-`GET /api/alarms/{alarm_id}`
-
-### Alarm durumunu güncelle
-
-`PATCH /api/alarms/{alarm_id}/status`
-
-```json
-{"status": "acknowledged"}
-```
-
-Geçerli değerler: `active`, `acknowledged`, `resolved`.
-
-Durum değişikliği mevcut `trg_alarm_status_audit` tetikleyicisi tarafından `alarm_audit_logs` tablosuna kaydedilir.
+Olmayan kayıt `404`, geçersiz gövde/durum `400` döndürür. Durum değişikliği `trg_alarm_status_audit` tetikleyicisi kuruluysa `alarm_audit_logs` tablosuna kaydedilir.
 
 ## OpenAQ aktarımı
 
-### Konum ölçümlerini aktar
+### Konumun güncel ölçümlerini aktar
 
 `POST /api/import/openaq/{location_id}`
 
-Anahtar yapılandırılmamışsa yanıt:
+Anahtar ayarlı değilse endpoint `200` ile `{"status":"disabled","record_count":0}` döndürür; bu yanıt canlı veri çekildiği anlamına gelmez. Aktarım sonucu `success`, `partial` veya hata durumudur. Tekrarlanan ölçümler mevcut benzersiz kaynak/zaman kısıtları ile atlanır ve sonuç `data_import_logs` tablosuna yazılır.
 
-```json
-{
-  "success": true,
-  "data": {
-    "status": "disabled",
-    "record_count": 0
-  }
-}
-```
-
-Aktarım başarılıysa:
-
-```json
-{
-  "success": true,
-  "data": {
-    "status": "success",
-    "record_count": 25,
-    "skipped_count": 0
-  }
-}
-```
-
-API hatalarında HTTP durum kodu `502` ve güvenli hata mesajı döndürülür.
+OpenAQ v3 resmi şemasına göre son ölçümde `sensorsId`, `datetime.utc`, `value` ve `locationsId` bulunur. Sensörün parametre adı, görüntü adı ve birimi aynı konumun `/sensors` yanıtındaki `id` ve `parameter` nesnesiyle eşleştirilir. Kimliği eşleşmeyen veya geçersiz ölçüm atlanır. Kaynaklar: [Latest](https://docs.openaq.org/resources/latest), [Sensors](https://docs.openaq.org/resources/sensors), [Locations](https://docs.openaq.org/resources/locations), [API key](https://docs.openaq.org/using-the-api/api-key).
 
 ### Aktarım günlüklerini listele
 
-`GET /api/import/logs`
+`GET /api/import/logs` — son 100 kayıt.
 
-Bu endpoint veritabanından en son 100 aktarım kaydı döndürür.
+## Hata kodları
 
-## Genel hata kodları
+- `400`: Geçersiz JSON, alan veya durum değeri
+- `404`: İstenen kayıt/konum bulunamadı
+- `502`: OpenAQ isteği veya aktarım hatası
+- `503`: MySQL bağlantısı kullanılamıyor
+- `500`: Beklenmeyen sunucu hatası
 
-- `400`: Geçersiz JSON veya alan değeri
-- `404`: İstenen kayıt bulunamadı
-- `500`: Sunucu veya veritabanı hatası
-- `502`: OpenAQ hizmeti veya aktarım hatası
+Hata yanıtları parola, API anahtarı veya ham veritabanı hata metni içermez.
+
+## Yerel yapılandırma
+
+MySQL ayarlarını proje kökündeki `.env` dosyasına koyun; veritabanı adı `safi_air_quality` olmalıdır. Gerçek OpenAQ anahtarını kendi OpenAQ hesabınızdan alın ve yalnızca `.env` içinde `OPENAQ_API_KEY=...` olarak tanımlayın. `.env` Git'e eklenmemelidir. Bu kontrol sırasında anahtar ayarlı olmadığı için canlı aktarım yapılmadı; sentetik veriler canlı veri olarak raporlanmamalıdır.

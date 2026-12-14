@@ -52,6 +52,26 @@ def test_openaq_sends_api_key_and_parses_json():
     assert kwargs["timeout"] == 3
 
 
+@pytest.mark.parametrize(
+    ("country", "expected"),
+    [("TR", {"limit": 100, "page": 1, "iso": "TR"}), ("155", {"limit": 100, "page": 1, "countries_id": 155})],
+)
+def test_openaq_location_country_filters_use_v3_fields(country, expected):
+    session = FakeSession(FakeResponse(payload={"results": []}))
+    client = OpenAQClient(api_key="test-only-key", session=session)
+
+    client.get_locations(country=country)
+
+    assert session.last_request[1]["params"] == expected
+
+
+def test_openaq_rejects_malformed_country_filter():
+    client = OpenAQClient(api_key="test-only-key", session=FakeSession())
+
+    with pytest.raises(OpenAQError, match="ülke filtresi"):
+        client.get_locations(country="Turkey")
+
+
 def test_openaq_timeout_is_safe():
     session = FakeSession(exception=requests.Timeout())
     client = OpenAQClient(api_key="test-only-key", session=session)

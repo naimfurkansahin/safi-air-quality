@@ -76,6 +76,20 @@ def test_negative_measurement_is_rejected():
         )
 
 
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])
+def test_non_finite_measurement_is_rejected(value):
+    service, _, _, _, _ = make_service()
+
+    with pytest.raises(ValueError, match="sonlu"):
+        service.create_measurement(
+            sensor_id=1,
+            measured_at="2026-12-13 10:00:00",
+            measurement_value=value,
+            unit="ug/m3",
+            source_identifier=f"TEST://{value}",
+        )
+
+
 def test_alarm_status_validation_and_update():
     service, _, _, _, alarms = make_service()
 

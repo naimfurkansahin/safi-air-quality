@@ -10,6 +10,20 @@ class DataImportError(RuntimeError):
     pass
 
 
+def _pollutant_code(parameter_name):
+    code = str(parameter_name).strip().lower()
+    return {
+        "pm25": "PM2.5",
+        "pm2.5": "PM2.5",
+        "pm10": "PM10",
+        "no2": "NO2",
+        "o3": "O3",
+        "so2": "SO2",
+        "co": "CO",
+        "bc": "BC",
+    }.get(code, code.upper())
+
+
 class DataImporter:
     def __init__(self, client=None):
         self.client = client or OpenAQClient()
@@ -34,6 +48,10 @@ class DataImporter:
             # Aktarım sonucu loglanamazsa işlemi gizli detay vermeden bildir.
             return
 
+    def record_failure(self, error):
+        """Kayıt aktarımı başlamadan oluşan OpenAQ hatasını güvenle kaydeder."""
+        self._log_import("failed", 0, str(error))
+
     def import_location(self, location_data):
         location_id = location_data.get("id")
         name = location_data.get("name") or f"OpenAQ Location {location_id}"
@@ -54,14 +72,6 @@ class DataImporter:
             try:
                 cursor.execute(
                     """
-                    INSERT IGNORE INTO locations
-                        (city, country, latitude, longitude)
-                    VALUES (%s, %s, %s, %s)
-                    """,
-                    (str(city)[:100], str(country)[:100], latitude, longitude),
-                )
-                cursor.execute(
-                    """
                     SELECT location_id FROM locations
                     WHERE city = %s AND country = %s AND latitude <=> %s AND longitude <=> %s
                     LIMIT 1
@@ -69,6 +79,24 @@ class DataImporter:
                     (str(city)[:100], str(country)[:100], latitude, longitude),
                 )
                 row = cursor.fetchone()
+                if not row:
+                    cursor.execute(
+                        """
+                        INSERT IGNORE INTO locations
+                            (city, country, latitude, longitude)
+                        VALUES (%s, %s, %s, %s)
+                        """,
+                        (str(city)[:100], str(country)[:100], latitude, longitude),
+                    )
+                    cursor.execute(
+                        """
+                        SELECT location_id FROM locations
+                        WHERE city = %s AND country = %s AND latitude <=> %s AND longitude <=> %s
+                        LIMIT 1
+                        """,
+                        (str(city)[:100], str(country)[:100], latitude, longitude),
+                    )
+                    row = cursor.fetchone()
                 if not row:
                     raise DataImportError("OpenAQ konumu veritabanına aktarılamadı.")
 
@@ -117,6 +145,35 @@ class DataImporter:
             self._log_import("failed", 0, error)
             raise DataImportError(error)
 
+        try:
+            sensors_payload = self.client.get_location_sensors(location_id)
+        except OpenAQError as exc:
+            self._log_import("failed", 0, str(exc))
+            raise
+
+        sensor_results = sensors_payload.get("results") if isinstance(sensors_payload, dict) else None
+        if not isinstance(sensor_results, list):
+            error = "OpenAQ sensör yanıtı beklenen listede değil."
+            self._log_import("failed", 0, error)
+            raise DataImportError(error)
+
+        sensor_metadata = {}
+        for sensor in sensor_results:
+            if not isinstance(sensor, dict):
+                continue
+            parameter = sensor.get("parameter") or {}
+            if not isinstance(parameter, dict):
+                continue
+            external_sensor_id = sensor.get("id")
+            parameter_name = parameter.get("name") or parameter.get("displayName")
+            if external_sensor_id is None or not parameter_name:
+                continue
+            sensor_metadata[str(external_sensor_id)] = {
+                "code": _pollutant_code(parameter_name),
+                "name": parameter.get("displayName") or parameter_name,
+                "unit": parameter.get("units") or "",
+            }
+
         record_count = 0
         failed_count = 0
 
@@ -128,18 +185,12 @@ class DataImporter:
                 try:
                     for item in results:
                         try:
-                            parameter = item.get("parameter") or {}
-                            if isinstance(parameter, dict):
-                                code = parameter.get("code") or item.get("parameter")
-                                name = parameter.get("name") or code
-                                unit = item.get("unit") or parameter.get("unit") or ""
-                            else:
-                                code = parameter
-                                name = parameter
-                                unit = item.get("unit") or ""
-
+                            if not isinstance(item, dict):
+                                failed_count += 1
+                                continue
                             value = item.get("value")
-                            sensor_id = item.get("sensorId") or item.get("sensor_id")
+                            sensor_id = item.get("sensorsId") or item.get("sensorId") or item.get("sensor_id")
+                            metadata = sensor_metadata.get(str(sensor_id))
 
                             dt = item.get("datetime") or {}
                             measured_at = dt.get("utc") if isinstance(dt, dict) else dt
@@ -152,7 +203,24 @@ class DataImporter:
                             else:
                                 measured_at = datetime.fromisoformat(str(item.get("date") or ""))
 
-                            if code is None or value is None or sensor_id is None:
+                            if metadata is None or value is None or sensor_id is None:
+                                failed_count += 1
+                                continue
+
+                            code = metadata["code"]
+                            name = metadata["name"]
+                            unit = metadata["unit"]
+                            if not unit or len(str(code)) > 20 or len(str(unit)) > 20:
+                                failed_count += 1
+                                continue
+                            from decimal import Decimal, InvalidOperation
+
+                            try:
+                                numeric_value = Decimal(str(value))
+                            except (InvalidOperation, ValueError, TypeError):
+                                failed_count += 1
+                                continue
+                            if not numeric_value.is_finite() or numeric_value < 0:
                                 failed_count += 1
                                 continue
 
@@ -201,7 +269,7 @@ class DataImporter:
                                 (
                                     sensor_row["sensor_id"],
                                     measured_at,
-                                    value,
+                                    numeric_value,
                                     str(unit)[:20],
                                     source_identifier,
                                 ),

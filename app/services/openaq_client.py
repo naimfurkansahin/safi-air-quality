@@ -68,7 +68,13 @@ class OpenAQClient:
     def get_locations(self, limit=100, page=1, country=None):
         params = {"limit": max(1, min(int(limit), 1000)), "page": max(1, int(page))}
         if country:
-            params["countries_id"] = country
+            country_value = str(country).strip()
+            if country_value.isdigit():
+                params["countries_id"] = int(country_value)
+            elif len(country_value) == 2 and country_value.isalpha():
+                params["iso"] = country_value.upper()
+            else:
+                raise OpenAQError("OpenAQ ülke filtresi iki harfli ISO kodu veya ülke kimliği olmalıdır.")
         return self._get("locations", params)
 
     def get_location(self, location_id):

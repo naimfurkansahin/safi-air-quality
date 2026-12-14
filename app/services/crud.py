@@ -68,6 +68,8 @@ class CrudService:
             value = Decimal(str(measurement_value))
         except (InvalidOperation, ValueError, TypeError):
             raise ValueError("Ölçüm değeri sayısal olmalıdır.")
+        if not value.is_finite():
+            raise ValueError("Ölçüm değeri sonlu bir sayı olmalıdır.")
         if value < 0:
             raise ValueError("Ölçüm değeri negatif olamaz.")
         return self.measurements.create(
@@ -91,6 +93,8 @@ class CrudService:
                 measurement_value = Decimal(str(measurement_value))
             except (InvalidOperation, ValueError, TypeError):
                 raise ValueError("Ölçüm değeri sayısal olmalıdır.")
+            if not measurement_value.is_finite():
+                raise ValueError("Ölçüm değeri sonlu bir sayı olmalıdır.")
             if measurement_value < 0:
                 raise ValueError("Ölçüm değeri negatif olamaz.")
         return self.measurements.update(measurement_id, measurement_value, unit, measured_at)

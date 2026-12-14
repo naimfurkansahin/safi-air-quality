@@ -2,7 +2,7 @@
 
 from flask import Blueprint, jsonify, request
 
-from app.db import get_db_connection
+from app.db import DatabaseConnectionError, get_db_connection
 from app.services.crud import CrudService
 from app.services.openaq_client import OpenAQClient, OpenAQError
 from app.services.data_importer import DataImportError, DataImporter
@@ -20,12 +20,22 @@ def failure(message, status=400):
     return jsonify({"success": False, "error": message}), status
 
 
+def json_object():
+    body = request.get_json(silent=True)
+    return body if isinstance(body, dict) else {}
+
+
+@api_bp.errorhandler(DatabaseConnectionError)
+def handle_database_error(error):
+    return failure(str(error), 503)
+
+
 @api_bp.route("/stations", methods=["GET", "POST"])
 def stations():
     if request.method == "GET":
         return success(service.list_stations())
 
-    body = request.get_json(silent=True) or {}
+    body = json_object()
     try:
         station_id = service.create_station(
             body.get("external_station_id"),
@@ -35,6 +45,8 @@ def stations():
         return success({"station_id": station_id}, 201)
     except ValueError as exc:
         return failure(str(exc))
+    except DatabaseConnectionError as exc:
+        return failure(str(exc), 503)
     except Exception:
         return failure("İstasyon oluşturulamadı.", 500)
 
@@ -45,14 +57,20 @@ def station_detail(station_id):
         station = service.get_station(station_id)
         return success(station) if station else failure("İstasyon bulunamadı.", 404)
 
-    body = request.get_json(silent=True) or {}
+    body = json_object()
+    if not body or not any(key in body for key in ("station_name", "location_id")):
+        return failure("Güncellenecek istasyon alanı gereklidir.")
     try:
+        if not service.get_station(station_id):
+            return failure("İstasyon bulunamadı.", 404)
         updated = service.update_station(
             station_id,
             station_name=body.get("station_name"),
             location_id=body.get("location_id"),
         )
         return success({"updated_rows": updated})
+    except DatabaseConnectionError as exc:
+        return failure(str(exc), 503)
     except Exception:
         return failure("İstasyon güncellenemedi.", 500)
 
@@ -65,7 +83,7 @@ def sensors():
             request.args.get("pollutant_id", type=int),
         ))
 
-    body = request.get_json(silent=True) or {}
+    body = json_object()
     try:
         sensor_id = service.create_sensor(
             body.get("station_id"),
@@ -75,6 +93,8 @@ def sensors():
         return success({"sensor_id": sensor_id}, 201)
     except ValueError as exc:
         return failure(str(exc))
+    except DatabaseConnectionError as exc:
+        return failure(str(exc), 503)
     except Exception:
         return failure("Sensör oluşturulamadı.", 500)
 
@@ -85,10 +105,16 @@ def sensor_detail(sensor_id):
         sensor = service.get_sensor(sensor_id)
         return success(sensor) if sensor else failure("Sensör bulunamadı.", 404)
 
-    body = request.get_json(silent=True) or {}
+    body = json_object()
+    if not body or "external_sensor_id" not in body:
+        return failure("Güncellenecek sensör alanı gereklidir.")
     try:
+        if not service.get_sensor(sensor_id):
+            return failure("Sensör bulunamadı.", 404)
         updated = service.update_sensor(sensor_id, body.get("external_sensor_id"))
         return success({"updated_rows": updated})
+    except DatabaseConnectionError as exc:
+        return failure(str(exc), 503)
     except Exception:
         return failure("Sensör güncellenemedi.", 500)
 
@@ -103,7 +129,7 @@ def measurements():
             request.args.get("end_at"),
         ))
 
-    body = request.get_json(silent=True) or {}
+    body = json_object()
     try:
         measurement_id = service.create_measurement(
             body.get("sensor_id"),
@@ -116,6 +142,8 @@ def measurements():
         return success({"measurement_id": measurement_id}, 201)
     except ValueError as exc:
         return failure(str(exc))
+    except DatabaseConnectionError as exc:
+        return failure(str(exc), 503)
     except Exception:
         return failure("Ölçüm oluşturulamadı.", 500)
 
@@ -126,8 +154,12 @@ def measurement_detail(measurement_id):
         measurement = service.get_measurement(measurement_id)
         return success(measurement) if measurement else failure("Ölçüm bulunamadı.", 404)
 
-    body = request.get_json(silent=True) or {}
+    body = json_object()
+    if not body or not any(key in body for key in ("measurement_value", "unit", "measured_at")):
+        return failure("Güncellenecek ölçüm alanı gereklidir.")
     try:
+        if not service.get_measurement(measurement_id):
+            return failure("Ölçüm bulunamadı.", 404)
         updated = service.update_measurement(
             measurement_id,
             measurement_value=body.get("measurement_value"),
@@ -137,6 +169,8 @@ def measurement_detail(measurement_id):
         return success({"updated_rows": updated})
     except ValueError as exc:
         return failure(str(exc))
+    except DatabaseConnectionError as exc:
+        return failure(str(exc), 503)
     except Exception:
         return failure("Ölçüm güncellenemedi.", 500)
 
@@ -157,12 +191,16 @@ def alarm_detail(alarm_id):
 
 @api_bp.route("/alarms/<int:alarm_id>/status", methods=["PATCH"])
 def alarm_status(alarm_id):
-    body = request.get_json(silent=True) or {}
+    body = json_object()
     try:
+        if not service.get_alarm(alarm_id):
+            return failure("Alarm bulunamadı.", 404)
         updated = service.update_alarm_status(alarm_id, body.get("status"))
         return success({"updated_rows": updated})
     except ValueError as exc:
         return failure(str(exc))
+    except DatabaseConnectionError as exc:
+        return failure(str(exc), 503)
     except Exception:
         return failure("Alarm durumu güncellenemedi.", 500)
 
@@ -173,12 +211,25 @@ def import_openaq(location_id):
     if not client.is_configured():
         return success({"status": "disabled", "record_count": 0}, 200)
 
+    importer = DataImporter(client)
     try:
         payload = client.get_location(location_id)
-        results = payload.get("results") or []
+    except OpenAQError as exc:
+        importer.record_failure(exc)
+        return failure(str(exc), 502)
+
+    try:
+        results = payload.get("results")
+        if not isinstance(results, list):
+            importer.record_failure("OpenAQ konum yanıtı beklenen listede değil.")
+            return failure("OpenAQ konum yanıtı beklenen biçimde değil.", 502)
         if not results:
+            importer.record_failure("OpenAQ konumu bulunamadı.")
             return failure("OpenAQ konumu bulunamadı.", 404)
-        result = DataImporter(client).import_location_latest(results[0])
+        if not isinstance(results[0], dict):
+            importer.record_failure("OpenAQ konum kaydı beklenen nesne değil.")
+            return failure("OpenAQ konum yanıtı beklenen biçimde değil.", 502)
+        result = importer.import_location_latest(results[0])
         return success(result)
     except (OpenAQError, DataImportError) as exc:
         return failure(str(exc), 502)
@@ -201,6 +252,8 @@ def import_logs():
             )
             rows = cursor.fetchall()
             return success(rows)
+    except DatabaseConnectionError as exc:
+        return failure(str(exc), 503)
     except Exception:
         return failure("Aktarım günlükleri alınamadı.", 500)
     finally:

@@ -6,12 +6,12 @@
 - `/measurements/` Ölçümler
 - `/alarms/` Alarmlar
 
-## Planlanan JSON API uçları
-- `GET /api/stations`
-- `GET /api/measurements`
-- `GET /api/measurements/summary`
-- `GET /api/alarms`
-- `PATCH /api/alarms/<alarm_id>`
-- `POST /api/import`
+## Uygulanan JSON API uçları
+- `GET/POST /api/stations`; `GET/PATCH /api/stations/<station_id>`
+- `GET/POST /api/sensors`; `GET/PATCH /api/sensors/<sensor_id>`
+- `GET/POST /api/measurements`; `GET/PATCH /api/measurements/<measurement_id>`
+- `GET /api/alarms`; `GET /api/alarms/<alarm_id>`; `PATCH /api/alarms/<alarm_id>/status`
+- `POST /api/import/openaq/<location_id>`
+- `GET /api/import/logs`
 
-Tüm uçlar girdiyi doğrulayacak, SQL'i parametreli sorgularla çalıştıracaktır. İlk sürümde gerçek OpenAQ isteği veya veritabanı bağlantısı uygulanmamıştır.
+Parametreli sorgular repository katmanındadır. API yanıt biçimi, istek alanları, hata kodları ve OpenAQ eşleştirmesi için proje kökündeki `API.md` dosyasına bakın. MySQL ve OpenAQ durumları ortam yapılandırmasına bağlıdır; OpenAQ anahtarı olmadan canlı aktarım devre dışıdır.

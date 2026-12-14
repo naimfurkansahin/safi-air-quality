@@ -14,16 +14,14 @@ SÂFÎ, OpenAQ API v3 üzerinden kamuya açık hava kalitesi istasyonlarından e
 - mysql-connector-python
 - pytest
 
-## Mevcut ilk iskelet
+## Mevcut durum
 
-- MySQL olmadan açılan Türkçe dashboard
-- İstasyon, ölçüm ve alarm sayfa rota taslakları
-- Temel 3NF veritabanı tablo taslağı
-- SQL dosyaları için numaralı çalışma sırası
-- OpenAQ istemci, veri aktarıcı ve analiz modülleri için başlangıç dosyaları
-- Temel Flask testleri
-
-Görünüm, fonksiyon, prosedür, tetik, canlı veri aktarımı ve JSON API uçları henüz tam olarak uygulanmamış veya test edilmemiştir.
+- Flask dashboard ve istasyon, ölçüm, alarm sayfaları uygulanmıştır; ön yüz bu sayfalarda `/api` uçlarını çağırır.
+- JSON API; istasyon, sensör, ölçüm, alarm durumu, OpenAQ aktarımı ve aktarım günlüğü uçlarını içerir.
+- MySQL repository/servis katmanı parametreli sorgular ve havuzlanmış bağlantılar kullanır.
+- Dokuz tablo, view, function, procedure ve trigger tanımları numaralı SQL dosyalarında mevcuttur. Bu kurulumda dokuz tablo ve dört view mevcut; function/procedure/trigger'lar henüz veritabanına yüklenmemiştir.
+- OpenAQ istemcisi v3 ile uyumludur; gerçek API anahtarı olmadan canlı aktarım kapalı kalır.
+- Örnek veritabanı kayıtları sentetiktir; canlı OpenAQ verisi değildir.
 
 ## Klasör yapısı
 
@@ -38,7 +36,7 @@ report/       proje raporu çıktıları
 ## Önkoşullar
 
 - Python 3.10 veya üzeri
-- MySQL 8.x (veritabanı özellikleri geliştirildiğinde kullanılacaktır)
+- MySQL 8.x
 - Git
 
 ## Kurulum
@@ -62,7 +60,7 @@ copy .env.example .env
 
 ## Veritabanını hazırlama
 
-MySQL kurulumu kullanıcının ortamında ayrı olarak yapılmalıdır. SQL dosyaları sırasıyla çalıştırılmalıdır:
+MySQL ayarları proje kökündeki gizli `.env` dosyasından okunur. Veritabanı `safi_air_quality` olarak yapılandırılmalıdır. Temiz bir kurulumda SQL dosyaları sırayla uygulanır; mevcut veritabanına dokunmadan nesne durumunu görmek için önce `database/09_test_queries.sql` içindeki information_schema sorgularını çalıştırın. `04`–`07` dosyaları nesneleri `DROP` edip yeniden oluşturur; uygulamadan önce uygun `CREATE ROUTINE`, `ALTER ROUTINE`, `CREATE VIEW` ve `TRIGGER` izinleri olduğundan emin olun.
 
 ```text
 database/01_create_database.sql
@@ -76,12 +74,12 @@ database/08_seed_data.sql
 database/09_test_queries.sql
 ```
 
-İlk sürümde 04–07 numaralı nesneler henüz tamamlanmamıştır.
+`OPENAQ_API_KEY` isteğe bağlıdır. Anahtar yokken aktarım endpoint'i güvenli biçimde `disabled` döndürür; gerçek veri aktarıldığını iddia etmez.
 
 ## Uygulamayı çalıştırma
 
 ```bat
-python run.py
+.venv\Scripts\python.exe run.py
 ```
 
 Tarayıcıdan `http://127.0.0.1:5000` adresini açın.
@@ -89,7 +87,7 @@ Tarayıcıdan `http://127.0.0.1:5000` adresini açın.
 ## Testler
 
 ```bat
-pytest -q
+.venv\Scripts\python.exe -m pytest -q
 ```
 
 ## Veri kaynağı ve sentetik veriler
